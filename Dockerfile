@@ -1,4 +1,4 @@
-FROM php:8.2-apache
+FROM php:8.3-apache
 
 # Set the Apache document root
 ENV APACHE_DOCUMENT_ROOT=/var/www/html
@@ -21,15 +21,48 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Install PHP extensions (8.2 equivalents of your 8.1 list)
-RUN docker-php-ext-install \
-    pdo_mysql \
-    zip \
-    gd \
-    mbstring \
-    curl \
-    xml \
-    bcmath \
-    opcache
+RUN apt-get update && apt-get install -y \
+    libfreetype6-dev \
+    libjpeg62-turbo-dev \
+    libicu-dev \
+    libxslt1-dev \
+    libpq-dev \
+    libwebp-dev \
+    zlib1g-dev \
+    libmcrypt-dev \
+    libreadline-dev \
+    libsqlite3-dev \
+    libmagickwand-dev --no-install-recommends \
+    && docker-php-ext-configure gd \
+        --with-freetype \
+        --with-jpeg \
+        --with-webp \
+    && docker-php-ext-install -j$(nproc) \
+        mysqli \
+        pdo_mysql \
+        pdo \
+        zip \
+        gd \
+        mbstring \
+        curl \
+        xml \
+        bcmath \
+        opcache \
+        intl \
+        xsl \
+        pcntl \
+        sockets \
+        exif \
+        gettext \
+        calendar \
+        shmop \
+        sysvmsg \
+        sysvsem \
+        sysvshm \
+    && pecl install imagick \
+    && docker-php-ext-enable imagick \
+    && docker-php-ext-enable opcache
+
 
 # Install rclone
 RUN curl https://rclone.org/install.sh | bash
@@ -70,6 +103,7 @@ RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local
 # Set timezone (adjust as needed)
 ENV TZ=Europe/Bucharest
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+RUN ln -sf /usr/local/bin/php /usr/bin/php
 
 # Configure Apache document root
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf
